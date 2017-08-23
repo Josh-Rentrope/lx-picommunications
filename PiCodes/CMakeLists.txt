@@ -1,0 +1,18 @@
+cmake_minimum_required (VERSION 2.8) 
+project (raspicam_test)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 ")
+##set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -lboost_system -lboost_thread")
+set(raspicam_DIR "/usr/local/lib/cmake")
+find_package(raspicam REQUIRED)
+find_package( OpenCV REQUIRED )
+##find_package(Boost REQUIRED)
+find_package (Threads)
+include_directories(${Boost_INCLUDE_DIR} )
+include_directories(/home/pi/Code/socketstreamer)
+add_executable (piPiece PiServer.cpp)  
+
+target_link_libraries(piPiece ${OpenCV_LIBS} )
+target_link_libraries (piPiece ${raspicam_CV_LIBS})
+##target_link_libraries (piPiece ${Boost_LIBRARIES})
+target_link_libraries(piPiece "${CMAKE_THREAD_LIBS_INIT}")
+
