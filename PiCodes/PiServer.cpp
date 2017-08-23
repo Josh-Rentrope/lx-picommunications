@@ -67,6 +67,26 @@ int main(int argc, char** argv)
          perror("Can't bind() socket");
          exit(1);
     }
+
+	FILE *lsofFile_p = popen("ifconfig wlan0", "r");
+	
+	if (!lsofFile_p)
+	{
+	return -1;
+	}
+	
+	char buffer[10240];
+	char *line_p = fgets(buffer, sizeof(buffer), lsofFile_p);
+//	std::cout << line_p;
+	line_p = fgets(buffer, sizeof(buffer), lsofFile_p);
+//	std::cout << line_p;
+	std::string ipString(line_p, line_p + 1024);
+	int start = ipString.find(":")+1;
+	std::cout << "Local IP address: " ipString.substr(start,15) <<std::endl;
+	
+	
+	pclose(lsofFile_p);
+
     
     //Listening
     listen(localSocket , 3);
@@ -128,6 +148,9 @@ void *display(void *ptr){
                 
             /* get a frame from camera */
                 cap >> img;
+		if(true){
+			imshow("shower",img);
+		}
             
                 //do video processing here 
                 cvtColor(img, imgGray, CV_BGR2GRAY);

@@ -8,7 +8,7 @@ find_package( OpenCV REQUIRED )
 ##find_package(Boost REQUIRED)
 find_package (Threads)
 include_directories(${Boost_INCLUDE_DIR} )
-include_directories(/home/pi/Code/socketstreamer)
+include_directories(/home/pi/Code/picommunications/PiCodes)
 add_executable (piPiece PiServer.cpp)  
 
 target_link_libraries(piPiece ${OpenCV_LIBS} )
