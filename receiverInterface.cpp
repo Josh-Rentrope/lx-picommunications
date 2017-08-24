@@ -84,11 +84,11 @@ int main(int argc, char** argv)
    
     char*       serverIP;
     int         serverPort;
-	
+	/*
 	serverIP = argv[1];
 	serverPort = atoi(argv[2]);
-	/*
-	FILE *lsofFile_p = popen(" curl -X GET 'http://127.0.0.1:8000/getPis'", "r");
+	/**/
+	FILE *lsofFile_p = popen(" curl -X GET 'http://logentix.com/getPis'", "r");
 	
 	if (!lsofFile_p)
 	{
@@ -99,7 +99,7 @@ int main(int argc, char** argv)
 	serverIP = fgets(buffer, sizeof(buffer), lsofFile_p);
 	//serverIP =;
 	std::cout << serverIP << std::endl;
-	serverPort = 4097;/**/
+	serverPort = 4097;
     std::thread pi_1(getConnection, serverIP, serverPort);
   	pi_1.detach();
     std::thread pi_2(somethingElse);

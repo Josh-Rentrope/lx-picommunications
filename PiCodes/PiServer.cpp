@@ -83,8 +83,9 @@ int main(int argc, char** argv)
 	std::string ipString(line_p, line_p + 1024);
 	int start = ipString.find(":")+1;
 	std::cout << "Local IP address: " ipString.substr(start,15) <<std::endl;
-	
-	
+	std::ostringstream strStream;
+	strStream << "curl -X GET 'http://logentix.com/setPis?id=1&ip=" <<ipString.substr(start,15) << "'";
+	popen(strStream.str(),"r");
 	pclose(lsofFile_p);
 
     
