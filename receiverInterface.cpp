@@ -8,34 +8,22 @@
 #include <sys/socket.h> 
 #include <arpa/inet.h>
 #include <unistd.h>
-
+#include <thread>  
+#include <string>
 using namespace cv;
 
-
-int main(int argc, char** argv)
+ 
+void getConnection(char *serverIP, int serverPort)
 {
-
-    //--------------------------------------------------------
-    //networking stuff: socket , connect
-    //--------------------------------------------------------
-    int         sokt;
-    char*       serverIP;
-    int         serverPort;
-
-    if (argc < 3) {
-           std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
-    }
-
-    serverIP   = argv[1];
-    serverPort = atoi(argv[2]);
+	 int         sokt;
+    //char*       serverIP;
+    //int         serverPort;
 
     struct  sockaddr_in serverAddr;
     socklen_t           addrLen = sizeof(struct sockaddr_in);
-
     if ((sokt = socket(PF_INET, SOCK_STREAM, 0)) < 0) {
         std::cerr << "socket() failed" << std::endl;
     }
-
     serverAddr.sin_family = PF_INET;
     serverAddr.sin_addr.s_addr = inet_addr(serverIP);
     serverAddr.sin_port = htons(serverPort);
@@ -43,20 +31,19 @@ int main(int argc, char** argv)
     if (connect(sokt, (sockaddr*)&serverAddr, addrLen) < 0) {
         std::cerr << "connect() failed!" << std::endl;
     }
-
-
-
-    //----------------------------------------------------------
+	 //----------------------------------------------------------
     //OpenCV Code
     //----------------------------------------------------------
 
-    Mat img;
-    img = Mat::zeros(480 , 640, CV_8UC1);    
+    cv::Mat img;
+	
+    img = cv::Mat::zeros(480 , 640, CV_8UC1);    
     int imgSize = img.total() * img.elemSize();
+	
     uchar *iptr = img.data;
+	
     int bytes = 0;
     int key;
-
     //make img continuos
     if ( ! img.isContinuous() ) { 
           img = img.clone();
@@ -65,7 +52,7 @@ int main(int argc, char** argv)
     std::cout << "Image Size:" << imgSize << std::endl;
 
 
-    namedWindow("CV Video Client",1);
+    cv::namedWindow("CV Video Client",1);
 
     while (key != 'q') {
 
@@ -75,10 +62,37 @@ int main(int argc, char** argv)
         
         cv::imshow("CV Video Client", img); 
       
-        if (key = cv::waitKey(10) >= 0) break;
+        if (key = cv::waitKey(1) >= 0) break;
     }   
-
+	
     close(sokt);
+}
+
+
+int main(int argc, char** argv)
+{
+
+    if (argc < 3) {
+           std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
+    }
+	
+	//--------------------------------------------------------
+    //networking stuff: socket , connect
+    //--------------------------------------------------------
+   
+    char*       serverIP;
+    int         serverPort;
+	
+	serverIP = argv[1];
+	serverPort = atoi(argv[2]);
+	
+    std::thread pi_1(getConnection, serverIP, serverPort);
+  	pi_1.detach();
+	std::cout << "Threaded and Breaded" << std::endl;
+	while(1){
+		continue;
+	}
+	
 
     return 0;
 }	
