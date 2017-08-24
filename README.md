@@ -13,6 +13,12 @@ This README would normally document whatever steps are necessary to get your app
 * receiverInterface will be the code that runs on the laptop
 * PiCodes houses the code for the Pis to send to, We can specify the port communications (default is 4097)
 
+### Implementation Method ###
+
+* First run the server on the Pi, it's important to start this first to avoid any socket issues
+* For now, run the command ./compPiece <Pi's IP> 4097(port Number) to start the Laptop receiver, tomorrow we'll update to automatically fill in the blanks from the output of the Pi (through a server)
+* The Socket is a threaded receiver, so as long as you have two different ip/port combos running in parralel, there shouldn't be a problem.
+
 ### Rough Benchmarks ###
 
 * Around 1.5 sec latency

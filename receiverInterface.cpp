@@ -67,7 +67,9 @@ void getConnection(char *serverIP, int serverPort)
 	
     close(sokt);
 }
-
+void somethingElse(){
+	//std::cout <<"Hey you" << std::endl;
+}
 
 int main(int argc, char** argv)
 {
@@ -88,6 +90,8 @@ int main(int argc, char** argv)
 	
     std::thread pi_1(getConnection, serverIP, serverPort);
   	pi_1.detach();
+    std::thread pi_2(somethingElse);
+  	pi_2.detach();
 	std::cout << "Threaded and Breaded" << std::endl;
 	while(1){
 		continue;
