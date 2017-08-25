@@ -5,16 +5,18 @@
  */
 
 #include "opencv2/opencv.hpp"
-#include <sys/socket.h> 
+#include "darknet.h"
+#include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
-#include <thread>  
+#include <thread>
 #include <string>
 using namespace cv;
 
- 
+
 void getConnection(char *serverIP, int serverPort)
 {
+  std::cout << "Starting getConnection("<< serverIP<< ", "<<serverPort<<")" << std::endl;
 	 int         sokt;
     //char*       serverIP;
     //int         serverPort;
@@ -36,19 +38,19 @@ void getConnection(char *serverIP, int serverPort)
     //----------------------------------------------------------
 
     cv::Mat img;
-	
-    img = cv::Mat::zeros(480 , 640, CV_8UC1);    
+
+    img = cv::Mat::zeros(480 , 640, CV_8UC1);
     int imgSize = img.total() * img.elemSize();
-	
+
     uchar *iptr = img.data;
-	
+
     int bytes = 0;
     int key;
     //make img continuos
-    if ( ! img.isContinuous() ) { 
+    if ( ! img.isContinuous() ) {
           img = img.clone();
     }
-        
+
     std::cout << "Image Size:" << imgSize << std::endl;
 
 
@@ -59,29 +61,77 @@ void getConnection(char *serverIP, int serverPort)
         if ((bytes = recv(sokt, iptr, imgSize , MSG_WAITALL)) == -1) {
             std::cerr << "recv failed, received bytes = " << bytes << std::endl;
         }
-        
-        cv::imshow("CV Video Client", img); 
-      
+
+        cv::imshow("CV Video Client", img);
+
         if (key = cv::waitKey(1) >= 0) break;
-    }   
-	
+    }
+
     close(sokt);
 }
 void somethingElse(){
 	//std::cout <<"Hey you" << std::endl;
 }
 
+network net;
+layer l;
+image **alphabet;
+float nms;
+float **probs;
+box *boxes;
+char *voc_names[] = {"aeroplane", "bicycle", "bird", "boat", "bottle", "bus", "car", "cat", "chair", "cow", "diningtable", "dog", "horse", "motorbike", "person", "pottedplant", "sheep", "sofa", "train", "tvmonitor"};
+
+void setup_yolo(char *cfgfile, char *weightfile)
+{
+    alphabet = load_alphabet();
+    net = parse_network_cfg(cfgfile);
+    if(weightfile){
+        load_weights(&net, weightfile);
+    }
+    l = net.layers[net.n-1];
+    set_batch_network(&net, 1);
+    srand(2222222);
+    int j;
+    nms=.4;
+    boxes = calloc(l.side*l.side*l.n, sizeof(box));
+    probs = calloc(l.side*l.side*l.n, sizeof(float *));
+    for(j = 0; j < l.side*l.side*l.n; ++j) probs[j] = calloc(l.classes, sizeof(float *));
+}
+void execute_yolo(char *input){
+    image im = load_image_color(input,0,0);
+    image sized = resize_image(im, net.w, net.h);
+    float *X = sized.data;
+    network_predict(net, X);
+    get_detection_boxes(l, 1, 1, thresh, probs, boxes, 0);
+    if (nms) do_nms_sort(boxes, probs, l.side*l.side*l.n, l.classes, nms);
+    draw_detections(im, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
+    save_image(im, "predictions");
+    show_image(im, "predictions");
+
+    free_image(im);
+    free_image(sized);
+#ifdef OPENCV
+    cvWaitKey(0);
+    cvDestroyAllWindows();
+#endif
+}
+
 int main(int argc, char** argv)
 {
+
+    // Setup the network
+    std::cout << "Started yolo setup..." << std::endl;
+    setup_yolo("cfg/yolo-small.cfg", "weights/yolo-small.weights");
+    std::cout << "yolo setup completed" << std::endl;
 
     if (argc < 3) {
            std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
     }
-	
+
 	//--------------------------------------------------------
     //networking stuff: socket , connect
     //--------------------------------------------------------
-   
+
     char*       serverIP;
     int         serverPort;
 	/*
@@ -89,12 +139,12 @@ int main(int argc, char** argv)
 	serverPort = atoi(argv[2]);
 	/**/
 	FILE *lsofFile_p = popen(" curl -X GET 'http://logentix.com/getPis'", "r");
-	
+
 	if (!lsofFile_p)
 	{
 	return -1;
 	}
-	
+
 	char buffer[10240];
 	serverIP = fgets(buffer, sizeof(buffer), lsofFile_p);
 	//serverIP =;
@@ -108,7 +158,7 @@ int main(int argc, char** argv)
 	while(1){
 		continue;
 	}
-	
+
 
     return 0;
-}	
+}
