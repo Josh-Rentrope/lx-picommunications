@@ -4,6 +4,7 @@
  * Server: Captures video from a webcam and send it to a client
  * by Isaac Maia
  */
+///GPIO Definitions
 #define BCM2708_PERI_BASE        0x20000000
 #define GPIO_BASE                (BCM2708_PERI_BASE + 0x200000) /* GPIO controller */
 
@@ -34,8 +35,10 @@ volatile unsigned *gpio;
 #define GPIO_PULL *(gpio+37) // Pull up/pull down
 #define GPIO_PULLCLK0 *(gpio+38) // Pull up/pull down clock
  
+///Setup IO for GPIO
 void setup_io();
 
+///OpenCV and Socket Includes
 #include "opencv2/opencv.hpp"
 #include <iostream>
 #include <sys/socket.h> 
@@ -51,10 +54,7 @@ void *display(void *);
 
 int capDev = 0;
 
-    VideoCapture cap(capDev); // open the default camera
-    
-
-   
+VideoCapture cap(capDev); // open the default camera
 
 
 int main(int argc, char** argv)
@@ -83,8 +83,8 @@ int main(int argc, char** argv)
           exit(1);
     }
 
-    if (argc == 2) port = atoi(argv[1]);
-
+    //if (argc == 2) port = atoi(argv[1]);
+    ///Socket Definitions
     localSocket = socket(AF_INET , SOCK_STREAM , 0);
     if (localSocket == -1){
          perror("socket() call failed!!");
@@ -99,11 +99,12 @@ int main(int argc, char** argv)
          exit(1);
     }
 
+	///Getting the interface for the Local IP Addresss
 	FILE *lsofFile_p = popen("ifconfig wlan0", "r");
 	
 	if (!lsofFile_p)
 	{
-	return -1;
+	    return -1;
 	}
 	
 	char buffer[10240];
@@ -120,7 +121,7 @@ int main(int argc, char** argv)
 	pclose(lsofFile_p);
 
     
-    //Listening
+    ///Listening
     listen(localSocket , 3);
     
     std::cout <<  "Waiting for connections...\n"
@@ -138,7 +139,10 @@ int main(int argc, char** argv)
         INP_GPIO(g); // must use INP_GPIO before we can use OUT_GPIO
         OUT_GPIO(g);
     }
-    for (rep=0; rep<10; rep++) //you can't use these with camera?
+    
+    ///Iterating pins
+    //It's outputting something
+    for (rep=0; rep<10; rep++) //you can't use these with camera; Maybe stuck in the loop?
       {
          for (g=7; g<=11; g++)
          {
@@ -152,6 +156,7 @@ int main(int argc, char** argv)
          }
       }/**/
 
+    ///While loop for sending connections
     //accept connection from an incoming client
     while(1){
     //if (remoteSocket < 0) {
@@ -166,6 +171,7 @@ int main(int argc, char** argv)
         exit(1);
     } 
     std::cout << "Connection accepted" << std::endl;
+     ///Display method actually sends images, encode GPIO data there
      pthread_create(&thread_id,NULL,display,&remoteSocket);
 
      //pthread_join(thread_id,NULL);
@@ -206,13 +212,14 @@ void *display(void *ptr){
                 
             /* get a frame from camera */
                 cap >> img;
+		
 		if(true){
 			imshow("shower",img);
 		}
             
                 //do video processing here 
                 cvtColor(img, imgGray, CV_BGR2GRAY);
-
+		///Encode GPIO data in imgGray here
                 //send processed image
                 if ((bytes = send(socket, imgGray.data, imgSize, 0)) < 0){
                      std::cerr << "bytes = " << bytes << std::endl;
