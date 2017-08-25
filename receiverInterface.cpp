@@ -88,7 +88,7 @@ void opencv_to_stb(Mat src, image &dst){
   for(int r=0; r<rows; ++r){
     for(int c=0; c<cols; ++c){
       for(int ch=0; ch<chans; ++ch){
-        dst.data[ch*cols*rows + c*rows + r] = float_ref[r*cols*chans + c*chans + ch];
+        dst.data[ch*rows*cols + r*cols + c] = float_ref[r*cols*chans + c*chans + ch];
       }
     }
   }
@@ -106,7 +106,7 @@ void stb_to_opencv(image src, Mat &dst){
   for(int r=0; r<rows; ++r){
     for(int c=0; c<cols; ++c){
       for(int ch=0; ch<chans; ++ch){
-        float_data[r*cols*chans + c*chans + ch] = src.data[ch*cols*rows + c*rows + r];
+        float_data[r*cols*chans + c*chans + ch] = src.data[ch*rows*cols + r*cols + c];
       }
     }
   }
@@ -147,8 +147,6 @@ void execute_yolo(Mat img){
     std::cout << "Resize successful" << std::endl;
     Mat final_img;
     sized_img.convertTo(final_img, CV_32FC3, 1/255.0);
-    imshow("Converted to float", final_img); // This should have had its data modified by the last statement
-    cvWaitKey(0);
 
     std::cout << "Converting from opencv to stb" << std::endl;
     image stb_img;
@@ -165,8 +163,6 @@ void execute_yolo(Mat img){
     if (nms) do_nms_sort(boxes, probs, l.side*l.side*l.n, l.classes, nms);
     image im;
 
-    imshow("After pass to network", final_img); // This should have had its data modified by the last statement
-    cvWaitKey(0);
     draw_detections(stb_img, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
 
     std::cout << "Converting from stb to opencv" << std::endl;
