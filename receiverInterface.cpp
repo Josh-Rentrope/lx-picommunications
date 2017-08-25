@@ -73,7 +73,7 @@ void somethingElse(){
 	//std::cout <<"Hey you" << std::endl;
 }
 
-void opencv_to_stb(Mat src, image dst){
+void opencv_to_stb(Mat src, image &dst){
   int rows, cols, chans;
   rows  = src.rows;
   cols  = src.cols;
@@ -94,7 +94,7 @@ void opencv_to_stb(Mat src, image dst){
   }
 }
 
-void stb_to_opencv(image src, Mat dst){
+void stb_to_opencv(image src, Mat &dst){
   int rows, cols, chans;
   rows  = src.h;
   cols  = src.w;
@@ -106,8 +106,6 @@ void stb_to_opencv(image src, Mat dst){
   for(int r=0; r<rows; ++r){
     for(int c=0; c<cols; ++c){
       for(int ch=0; ch<chans; ++ch){
-        std::cout << "dst ind: " << r*cols*chans + c*chans + ch << std::endl;
-        std::cout << "src ind: " << ch*cols*rows + c*rows + r << std::endl;
         float_data[r*cols*chans + c*chans + ch] = src.data[ch*cols*rows + c*rows + r];
       }
     }
@@ -153,21 +151,15 @@ void execute_yolo(Mat img){
     cvWaitKey(0);
 
     std::cout << "Converting from opencv to stb" << std::endl;
-    image im1;
-    opencv_to_stb(final_img, im1);
-    std::cout << "Result dimentions: (" << im1.w << ", "<<im1.h << ", " << im1.c << ")" << std::endl;
+    image stb_img;
+    opencv_to_stb(final_img, stb_img);
+    std::cout << "Result dimentions: (" << stb_img.w << ", "<<stb_img.h << ", " << stb_img.c << ")" << std::endl;
 
-    std::cout << "Converting from stb to opencv" << std::endl;
-    Mat other;
-    stb_to_opencv(im1, other);
-    std::cout << "Conversion complete" << std::endl;
-    imshow("Converted to STB and back", other);
-    cvWaitKey(0);
 
     //image im = load_image_color(input,0,0);
     //image sized = resize_image(im, net.w, net.h);
     std::cout << "Feeding img to network" << std::endl;
-    float *X = (float*)(final_img.data);
+    float *X = stb_img.data;
     network_predict(net, X);
     get_detection_boxes(l, 1, 1, thresh, probs, boxes, 0);
     if (nms) do_nms_sort(boxes, probs, l.side*l.side*l.n, l.classes, nms);
@@ -175,11 +167,17 @@ void execute_yolo(Mat img){
 
     imshow("After pass to network", final_img); // This should have had its data modified by the last statement
     cvWaitKey(0);
-    draw_detections(im, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
-    final_img.data = (uchar*)im.data;
-    imshow("After draw detections", final_img); // This should have had its data modified by the last statement
+    draw_detections(stb_img, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
+
+    std::cout << "Converting from stb to opencv" << std::endl;
+    Mat annotated;
+    stb_to_opencv(stb_img, annotated);
+
+    std::cout << "Conversion complete" << std::endl;
+    imshow("Converted to STB and back", annotated);
     cvWaitKey(0);
     cvDestroyAllWindows();
+
     //save_image(im, "predictions");
     //show_image(im, "predictions");
 
@@ -205,9 +203,6 @@ int main(int argc, char** argv)
     // Mat frame;
     // cap >> frame;
     Mat frame = imread("data/dog.jpg");
-    imshow("Sanity check",frame);
-    cvWaitKey(0);
-    cvDestroyAllWindows();
     execute_yolo(frame);
 
     if (argc < 3) {
