@@ -83,7 +83,9 @@ char *voc_names[] = {"aeroplane", "bicycle", "bird", "boat", "bottle", "bus", "c
 
 void setup_yolo(char *cfgfile, char *weightfile)
 {
+    std::cout << "loading alphabet.." << std::endl;
     alphabet = load_alphabet();
+    std::cout << "alphabet: loaded" << std::endl;
     net = parse_network_cfg(cfgfile);
     if(weightfile){
         load_weights(&net, weightfile);
@@ -93,11 +95,12 @@ void setup_yolo(char *cfgfile, char *weightfile)
     srand(2222222);
     int j;
     nms=.4;
-    boxes = calloc(l.side*l.side*l.n, sizeof(box));
-    probs = calloc(l.side*l.side*l.n, sizeof(float *));
-    for(j = 0; j < l.side*l.side*l.n; ++j) probs[j] = calloc(l.classes, sizeof(float *));
+    boxes = (box*)calloc(l.side*l.side*l.n, sizeof(box));
+    probs = (float**)calloc(l.side*l.side*l.n, sizeof(float *));
+    for(j = 0; j < l.side*l.side*l.n; ++j) probs[j] = (float*)calloc(l.classes, sizeof(float *));
 }
 void execute_yolo(char *input){
+    float thresh = 0.5;
     image im = load_image_color(input,0,0);
     image sized = resize_image(im, net.w, net.h);
     float *X = sized.data;
@@ -121,7 +124,7 @@ int main(int argc, char** argv)
 
     // Setup the network
     std::cout << "Started yolo setup..." << std::endl;
-    setup_yolo("cfg/yolo-small.cfg", "weights/yolo-small.weights");
+    setup_yolo("cfg/yolov1/yolo-small.cfg", "weights/yolo-small.weights");
     std::cout << "yolo setup completed" << std::endl;
 
     if (argc < 3) {
