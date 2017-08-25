@@ -73,6 +73,48 @@ void somethingElse(){
 	//std::cout <<"Hey you" << std::endl;
 }
 
+void opencv_to_stb(Mat src, image dst){
+  int rows, cols, chans;
+  rows  = src.rows;
+  cols  = src.cols;
+  chans = 3;
+
+  dst.w = cols;
+  dst.h = rows;
+  dst.c = chans;
+  dst.data = new float[rows*cols*chans];
+
+  float *float_ref = (float*)src.data;
+  for(int r=0; r<rows; ++r){
+    for(int c=0; c<cols; ++c){
+      for(int ch=0; ch<chans; ++ch){
+        dst.data[ch*cols*rows + c*rows + r] = float_ref[r*cols*chans + c*chans + ch];
+      }
+    }
+  }
+}
+
+void stb_to_opencv(image src, Mat dst){
+  int rows, cols, chans;
+  rows  = src.h;
+  cols  = src.w;
+  chans = src.c;
+  std::cout << "src chans: " << chans << std::endl;
+  std::cout << "src size: " << rows*cols*chans << std::endl;
+  dst.create(rows, cols, CV_32FC3);
+  float *float_data = (float*)dst.data;
+  for(int r=0; r<rows; ++r){
+    for(int c=0; c<cols; ++c){
+      for(int ch=0; ch<chans; ++ch){
+        std::cout << "dst ind: " << r*cols*chans + c*chans + ch << std::endl;
+        std::cout << "src ind: " << ch*cols*rows + c*rows + r << std::endl;
+        float_data[r*cols*chans + c*chans + ch] = src.data[ch*cols*rows + c*rows + r];
+      }
+    }
+  }
+}
+
+
 network net;
 layer l;
 image **alphabet;
@@ -80,7 +122,7 @@ float nms;
 float **probs;
 box *boxes;
 char *voc_names[] = {"aeroplane", "bicycle", "bird", "boat", "bottle", "bus", "car", "cat", "chair", "cow", "diningtable", "dog", "horse", "motorbike", "person", "pottedplant", "sheep", "sofa", "train", "tvmonitor"};
-
+Mat final_img;
 void setup_yolo(char *cfgfile, char *weightfile)
 {
     std::cout << "loading alphabet.." << std::endl;
@@ -99,33 +141,74 @@ void setup_yolo(char *cfgfile, char *weightfile)
     probs = (float**)calloc(l.side*l.side*l.n, sizeof(float *));
     for(j = 0; j < l.side*l.side*l.n; ++j) probs[j] = (float*)calloc(l.classes, sizeof(float *));
 }
-void execute_yolo(char *input){
-    float thresh = 0.5;
-    image im = load_image_color(input,0,0);
-    image sized = resize_image(im, net.w, net.h);
-    float *X = sized.data;
+void execute_yolo(Mat img){
+    float thresh = 0.25;
+    Mat sized_img;
+    std::cout << "Resizing img" << std::endl;
+    resize(img, sized_img, Size(net.w, net.h));
+    std::cout << "Resize successful" << std::endl;
+    Mat final_img;
+    sized_img.convertTo(final_img, CV_32FC3, 1/255.0);
+    imshow("Converted to float", final_img); // This should have had its data modified by the last statement
+    cvWaitKey(0);
+
+    std::cout << "Converting from opencv to stb" << std::endl;
+    image im1;
+    opencv_to_stb(final_img, im1);
+    std::cout << "Result dimentions: (" << im1.w << ", "<<im1.h << ", " << im1.c << ")" << std::endl;
+
+    std::cout << "Converting from stb to opencv" << std::endl;
+    Mat other;
+    stb_to_opencv(im1, other);
+    std::cout << "Conversion complete" << std::endl;
+    imshow("Converted to STB and back", other);
+    cvWaitKey(0);
+
+    //image im = load_image_color(input,0,0);
+    //image sized = resize_image(im, net.w, net.h);
+    std::cout << "Feeding img to network" << std::endl;
+    float *X = (float*)(final_img.data);
     network_predict(net, X);
     get_detection_boxes(l, 1, 1, thresh, probs, boxes, 0);
     if (nms) do_nms_sort(boxes, probs, l.side*l.side*l.n, l.classes, nms);
-    draw_detections(im, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
-    save_image(im, "predictions");
-    show_image(im, "predictions");
+    image im;
 
-    free_image(im);
-    free_image(sized);
+    imshow("After pass to network", final_img); // This should have had its data modified by the last statement
+    cvWaitKey(0);
+    draw_detections(im, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
+    final_img.data = (uchar*)im.data;
+    imshow("After draw detections", final_img); // This should have had its data modified by the last statement
+    cvWaitKey(0);
+    cvDestroyAllWindows();
+    //save_image(im, "predictions");
+    //show_image(im, "predictions");
+
+    //free_image(im);
+    //free_image(sized);
 #ifdef OPENCV
     cvWaitKey(0);
     cvDestroyAllWindows();
 #endif
 }
 
+
+
 int main(int argc, char** argv)
 {
-
     // Setup the network
     std::cout << "Started yolo setup..." << std::endl;
     setup_yolo("cfg/yolov1/yolo-small.cfg", "weights/yolo-small.weights");
     std::cout << "yolo setup completed" << std::endl;
+
+    // Stand-in stream
+    // VideoCapture cap(0);
+    // Mat frame;
+    // cap >> frame;
+    Mat frame = imread("data/dog.jpg");
+    imshow("Sanity check",frame);
+    cvWaitKey(0);
+    cvDestroyAllWindows();
+    execute_yolo(frame);
 
     if (argc < 3) {
            std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
@@ -153,10 +236,10 @@ int main(int argc, char** argv)
 	//serverIP =;
 	std::cout << serverIP << std::endl;
 	serverPort = 4097;
-    std::thread pi_1(getConnection, serverIP, serverPort);
-  	pi_1.detach();
-    std::thread pi_2(somethingElse);
-  	pi_2.detach();
+    //std::thread pi_1(getConnection, serverIP, serverPort);
+  	//pi_1.detach();
+    //std::thread pi_2(somethingElse);
+  	//pi_2.detach();
 	std::cout << "Threaded and Breaded" << std::endl;
 	while(1){
 		continue;
