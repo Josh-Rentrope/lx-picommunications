@@ -139,7 +139,7 @@ void setup_yolo(char *cfgfile, char *weightfile)
     probs = (float**)calloc(l.side*l.side*l.n, sizeof(float *));
     for(j = 0; j < l.side*l.side*l.n; ++j) probs[j] = (float*)calloc(l.classes, sizeof(float *));
 }
-void execute_yolo(Mat img){
+void annotate_with_yolo(Mat &img){
     float thresh = 0.25;
     Mat sized_img;
     std::cout << "Resizing img" << std::endl;
@@ -168,11 +168,7 @@ void execute_yolo(Mat img){
     std::cout << "Converting from stb to opencv" << std::endl;
     Mat annotated;
     stb_to_opencv(stb_img, annotated);
-
-    std::cout << "Conversion complete" << std::endl;
-    imshow("Converted to STB and back", annotated);
-    cvWaitKey(0);
-    cvDestroyAllWindows();
+    img = annotated;
 
     //save_image(im, "predictions");
     //show_image(im, "predictions");
@@ -191,15 +187,22 @@ int main(int argc, char** argv)
 {
     // Setup the network
     std::cout << "Started yolo setup..." << std::endl;
-    setup_yolo("cfg/yolov1/yolo-small.cfg", "weights/yolo-small.weights");
+    setup_yolo("cfg/yolo-tiny.cfg", "weights/yolo-tiny.weights");
     std::cout << "yolo setup completed" << std::endl;
 
+
     // Stand-in stream
-    // VideoCapture cap(0);
-    // Mat frame;
-    // cap >> frame;
-    Mat frame = imread("data/dog.jpg");
-    execute_yolo(frame);
+    VideoCapture cap(0);
+    Mat frame;
+
+    while(true){
+      cap >> frame;
+      annotate_with_yolo(frame);
+      imshow("YOLO Vision", frame);
+      cvWaitKey(1);
+    }
+
+
 
     if (argc < 3) {
            std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
