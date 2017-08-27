@@ -151,6 +151,7 @@ void annotate_with_yolo(Mat &img){
     std::cout << "Converting from opencv to stb" << std::endl;
     image stb_img;
     opencv_to_stb(final_img, stb_img);
+    show_image(stb_img, "converted");
     std::cout << "Result dimentions: (" << stb_img.w << ", "<<stb_img.h << ", " << stb_img.c << ")" << std::endl;
 
 
@@ -164,6 +165,7 @@ void annotate_with_yolo(Mat &img){
     image im;
 
     draw_detections(stb_img, l.side*l.side*l.n, thresh, boxes, probs, 0, voc_names, alphabet, 20);
+    show_image(stb_img, "annotated");
 
     std::cout << "Converting from stb to opencv" << std::endl;
     Mat annotated;
@@ -176,36 +178,50 @@ void annotate_with_yolo(Mat &img){
     //free_image(im);
     //free_image(sized);
 #ifdef OPENCV
-    cvWaitKey(0);
-    cvDestroyAllWindows();
+    //cvWaitKey(0);
+    //cvDestroyAllWindows();
 #endif
 }
 
 
+void manage_frames(VideoCapture cap, Mat &frame, bool &need_frame){
+   while(true){
+      cap.grab();
+      if(need_frame){
+        cap.retrieve(frame);
+        need_frame = false;
+      }
+   }
+ }
 
 int main(int argc, char** argv)
 {
     // Setup the network
     std::cout << "Started yolo setup..." << std::endl;
-    setup_yolo("cfg/yolo-tiny.cfg", "weights/yolo-tiny.weights");
+    setup_yolo("cfg/yolo.cfg", "weights/yolo.weights");
     std::cout << "yolo setup completed" << std::endl;
 
 
     // Stand-in stream
     VideoCapture cap(0);
     Mat frame;
+    bool need_frame = false;
+    std::thread read_thread(manage_frames, cap, std::ref(frame), std::ref(need_frame));
+    read_thread.detach();
 
     while(true){
-      cap >> frame;
+      // Get frame
+      need_frame = true;
+      while(need_frame){}
+
+      // Run YOLO
+      cvtColor(frame, frame, CV_BGR2RGB);
       annotate_with_yolo(frame);
-      imshow("YOLO Vision", frame);
+      cvtColor(frame, frame, CV_RGB2BGR);
+
+      // SHow
+      imshow("YOLO Vission", frame);
       cvWaitKey(1);
-    }
-
-
-
-    if (argc < 3) {
-           std::cerr << "Usage: cv_video_cli <serverIP> <serverPort> " << std::endl;
     }
 
 	//--------------------------------------------------------
