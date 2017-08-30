@@ -21,9 +21,7 @@ void *display(void *);
 int capDev = 0;
 
     VideoCapture cap(capDev); // open the default camera
-    
 
-   
 
 
 int main(int argc, char** argv)
@@ -97,10 +95,7 @@ int main(int argc, char** argv)
 
     //accept connection from an incoming client
     while(1){
-    //if (remoteSocket < 0) {
-    //    perror("accept failed!");
-    //    exit(1);
-    //}
+
        
      remoteSocket = accept(localSocket, (struct sockaddr *)&remoteAddr, (socklen_t*)&addrLen);  
       //std::cout << remoteSocket<< "32"<< std::endl;
@@ -149,9 +144,8 @@ void *display(void *ptr){
                 
             /* get a frame from camera */
                 cap >> img;
-		if(true){
-			imshow("shower",img);
-		}
+
+			//waitKey(1);
             
                 //do video processing here 
                 cvtColor(img, imgGray, CV_BGR2GRAY);
