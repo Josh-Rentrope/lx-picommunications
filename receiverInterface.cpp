@@ -10,7 +10,10 @@
 #include <unistd.h>
 #include <thread>  
 #include <string>
+#include <vector>
+#include <X11/Xlib.h>
 using namespace cv;
+
 
  
 void getConnection(char *serverIP, int serverPort)
@@ -71,6 +74,9 @@ void somethingElse(){
 	//std::cout <<"Hey you" << std::endl;
 }
 
+
+
+
 int main(int argc, char** argv)
 {
 
@@ -82,33 +88,33 @@ int main(int argc, char** argv)
     //networking stuff: socket , connect
     //--------------------------------------------------------
    
-    char*       serverIP;
+    char*       serverIP1;
+    char*       serverIP2;
     int         serverPort;
-	/*
-	serverIP = argv[1];
-	serverPort = atoi(argv[2]);
-	/**/
+
 	FILE *lsofFile_p = popen(" curl -X GET 'http://logentix.com/getPis'", "r");
 	
 	if (!lsofFile_p)
 	{
-	return -1;
+		return -1;
 	}
-	
+	//XInitThreads();
 	char buffer[10240];
-	serverIP = fgets(buffer, sizeof(buffer), lsofFile_p);
-	//serverIP =;
-	std::cout << serverIP << std::endl;
+	char buffer2[10240];
+	serverIP1 = fgets(buffer, sizeof(buffer), lsofFile_p);
+	serverIP2 = fgets(buffer2, sizeof(buffer2), lsofFile_p);
+	std::cout << serverIP1 << std::endl;
+	std::cout << serverIP2 << std::endl;
 	serverPort = 4097;
-    std::thread pi_1(getConnection, serverIP, serverPort);
-  	pi_1.detach();
-    std::thread pi_2(somethingElse);
-  	pi_2.detach();
-	std::cout << "Threaded and Breaded" << std::endl;
+	//CameraObject camObj;
+	std::thread pi_1(getConnection, serverIP1, serverPort);
+	pi_1.detach();
+	std::thread pi_2(getConnection, serverIP2, serverPort);
+	pi_2.detach();/**/
+	std::cout << "Threaded Init" << std::endl;
 	while(1){
 		continue;
+		/**/
 	}
-	
-
     return 0;
 }	
