@@ -14,9 +14,16 @@
 #include <X11/Xlib.h>
 using namespace cv;
 
-
+class CameraObject{
+	public:
+		CameraObject();
+		~CameraObject();
+		cv::Mat mainMat;
+};
+CameraObject::CameraObject(){};
+CameraObject::~CameraObject(){};
  
-void getConnection(char *serverIP, int serverPort)
+void getConnection(char *serverIP, int serverPort,CameraObject *camObj)
 {
 	 int         sokt;
     //char*       serverIP;
@@ -61,9 +68,11 @@ void getConnection(char *serverIP, int serverPort)
 
         if ((bytes = recv(sokt, iptr, imgSize , MSG_WAITALL)) == -1) {
             std::cerr << "recv failed, received bytes = " << bytes << std::endl;
+			usleep(1000000);
         }
         
-        cv::imshow("CV Video Client", img); 
+        //cv::imshow("CV Video Client", img); 
+		camObj->mainMat = img;
       
         if (key = cv::waitKey(1) >= 0) break;
     }   
@@ -107,13 +116,20 @@ int main(int argc, char** argv)
 	std::cout << serverIP2 << std::endl;
 	serverPort = 4097;
 	//CameraObject camObj;
-	std::thread pi_1(getConnection, serverIP1, serverPort);
+	CameraObject *camObj = new CameraObject;
+	std::thread pi_1(getConnection, serverIP1, serverPort, camObj);
 	pi_1.detach();
-	std::thread pi_2(getConnection, serverIP2, serverPort);
-	pi_2.detach();/**/
+	//std::thread pi_2(getConnection, serverIP2, serverPort);
+	//pi_2.detach();/**/
 	std::cout << "Threaded Init" << std::endl;
 	while(1){
-		continue;
+		//continue;
+		
+		usleep(30000);
+		if(!camObj->mainMat.empty()){
+        	cv::imshow("CamObject Loop", camObj->mainMat); 
+		}
+		//std::cout << "Hello" << std::endl;
 		/**/
 	}
     return 0;
