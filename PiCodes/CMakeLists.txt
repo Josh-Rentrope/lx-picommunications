@@ -7,7 +7,7 @@ find_package(raspicam REQUIRED)
 find_package( OpenCV REQUIRED )
 ##find_package(Boost REQUIRED)
 find_package (Threads)
-include_directories(${Boost_INCLUDE_DIR} )
+##include_directories(${Boost_INCLUDE_DIR} )
 include_directories(/home/pi/Code/picommunications/PiCodes)
 add_executable (piPiece PiServer.cpp)  
 

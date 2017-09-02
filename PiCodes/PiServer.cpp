@@ -132,6 +132,7 @@ int main(int argc, char** argv)
     int g,rep;  
     setup_io();
 	//std::cout << "out setup" << std::endl;
+/*
     for (g=7; g<=11; g++)
     {
 
